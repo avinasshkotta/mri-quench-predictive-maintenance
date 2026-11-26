@@ -23,7 +23,7 @@ is the domain workload; its metrics are context, not the headline.
 Measured on the recorded run: **4/4 behavioural scenarios pass**, including the human-gate
 invariant in both directions and a guardrail refusal that calls zero tools. Agent cost for
 that run: **$0.000204** across 2 calls (1,086 prompt / 68 completion tokens), priced from
-the ledger. Test suite: **146 tests**.
+the ledger. Test suite: **152 tests**.
 
 <details><summary>What the four scenarios assert</summary>
 
@@ -163,7 +163,7 @@ mri-quench-predictive-maintenance/
 │   └── lineage/           # per-layer manifests: sha256, rows, schema, config
 ├── models/                # LSTM + scaler + HistGBDT serving triple (committed, ~0.6 MB)
 ├── frontend/              # customer web UI (Next.js static export, served by the API)
-├── tests/                 # 146 pytest tests (leakage, quality, XAI, tracking, API, web/SSE, MCP, drift, agent, llmops, fairness, external)
+├── tests/                 # 152 pytest tests (leakage, quality, XAI, tracking, API, web/SSE, MCP, drift, agent, llmops, fairness, external, auth)
 ├── reports/               # metrics.json, sweeps, SHAP figures, interactive + notebook HTML
 ├── docs/
 │   ├── case-study-rctc.md
@@ -187,7 +187,7 @@ pip install -r requirements.txt
 
 python scripts/run_pipeline.py            # full run: data → medallion → model → XAI → reports
 python scripts/build_report.py           # interactive HTML report (open in a browser)
-python -m pytest                          # 146 tests
+python -m pytest                          # 152 tests
 
 # external validation: NASA C-MAPSS FD001 (real turbofan data, downloaded on demand)
 python scripts/validate_cmapss.py --download   # -> reports/external_validation.json
