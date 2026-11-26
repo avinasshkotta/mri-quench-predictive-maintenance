@@ -3,6 +3,9 @@
 An LSTM detector underneath, and on top a **LangGraph agent that investigates alerts,
 cites real evidence, and cannot write a ticket until a human approves it**.
 
+**Live:** https://quenchguard.proudgrass-320c667e.centralindia.azurecontainerapps.io
+Azure Container Apps, deployed by GitHub Actions on every push to `main`.
+
 If you are reading this for AI-engineering roles, start with the agent layer. The detector
 is the domain workload; its metrics are context, not the headline.
 
