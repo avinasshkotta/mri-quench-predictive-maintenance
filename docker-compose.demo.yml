@@ -1,0 +1,8 @@
+# Runs QuenchGuard on 127.0.0.1:8002 so the shared Caddy can reach it on
+# host.docker.internal:8002 without exposing the unguarded app directly.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+services:
+  quenchguard:
+    ports: !override
+      - "127.0.0.1:8002:8000"
