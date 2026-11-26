@@ -27,16 +27,18 @@ Design notes
 
 from __future__ import annotations
 
+import base64
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 from typing import Any, Iterator
 
 import pandas as pd
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -140,6 +142,27 @@ def _repair_thread(graph: Any, config: dict[str, Any]) -> list[Any]:
 # --------------------------------------------------------------------------------------
 # app factory
 # --------------------------------------------------------------------------------------
+# Health probes must stay open; everything else can be gated by BASIC_AUTH_*.
+_OPEN_PATHS = {"/health", "/healthz"}
+
+
+def _basic_auth_credentials() -> tuple[str, str]:
+    return (os.environ.get("BASIC_AUTH_USER", "").strip(),
+            os.environ.get("BASIC_AUTH_PASSWORD", ""))
+
+
+def _authorized(header: str, user: str, password: str) -> bool:
+    if not header.lower().startswith("basic "):
+        return False
+    try:
+        raw = base64.b64decode(header.split(" ", 1)[1]).decode("utf-8")
+    except Exception:
+        return False
+    got_user, _, got_password = raw.partition(":")
+    return (secrets.compare_digest(got_user, user)
+            and secrets.compare_digest(got_password, password))
+
+
 def create_app(llm: Any | None = None,
                artifacts: Any | None = None) -> FastAPI:
     """Build the customer API. ``llm`` is injectable for deterministic tests."""
@@ -157,6 +180,27 @@ def create_app(llm: Any | None = None,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def basic_auth(request: Request, call_next):
+        """Optional HTTP Basic auth. Enabled only when BASIC_AUTH_* are set.
+
+        /health stays open so container health probes work. Everything else —
+        UI, API, SSE stream — requires credentials, because a public agent loop
+        spends the operator's API budget on every request.
+        """
+        user, password = _basic_auth_credentials()
+        if not user and not password:
+            return await call_next(request)
+        if request.url.path in _OPEN_PATHS:
+            return await call_next(request)
+        if _authorized(request.headers.get("authorization", ""), user, password):
+            return await call_next(request)
+        return Response(
+            status_code=401,
+            content="Authentication required",
+            headers={"WWW-Authenticate": 'Basic realm="QuenchGuard"'},
+        )
 
     state: dict[str, Any] = {"llm": llm, "graph": None}
     fleet_cache: dict[str, Any] = {"at": 0.0, "payload": None}
